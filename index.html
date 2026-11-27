@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UBox — Mac 硬件工具箱</title>
+<meta name="description" content="UBox 是 Mac 上的硬件检测工具箱：12 个分类、34 个原生检测工具，CPU / GPU / 磁盘 / 屏幕 / 传感器一次看全，不依赖任何第三方二进制。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a84ff'/%3E%3Cpath d='M18 24h28v16H18z' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M24 40v4h16v-4' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#111114;
+    --ink-2:#3c3c43;
+    --muted:#6e6e76;
+    --line:#e6e6ea;
+    --panel:#f5f5f7;
+    --bg:#ffffff;
+    --blue:#0a84ff;
+    --purple:#8a5cf6;
+    --orange:#f59e42;
+    --teal:#12a594;
+    --pink:#e863a8;
+    --green:#30a46c;
+    --radius:20px;
+    --max:1120px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.6;
+  }
+  a{color:inherit;text-decoration:none}
+  img{max-width:100%;height:auto;display:block}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--blue);
+    background:rgba(10,132,255,.08);border:1px solid rgba(10,132,255,.16);
+    padding:6px 12px;border-radius:999px;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--blue)}
+
+  /* nav */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:1px solid rgba(0,0,0,.06);
+  }
+  nav{display:flex;align-items:center;gap:28px;height:56px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em}
+  .brand svg{width:26px;height:26px}
+  .navlinks{display:flex;gap:24px;margin-left:auto;font-size:14px;color:var(--ink-2)}
+  .navlinks a{opacity:.75;transition:opacity .2s}
+  .navlinks a:hover{opacity:1}
+  .navcta{
+    font-size:13.5px;font-weight:600;color:#fff;background:var(--ink);
+    padding:8px 16px;border-radius:999px;transition:transform .2s,background .2s;
+  }
+  .navcta:hover{background:#000;transform:translateY(-1px)}
+
+  /* hero */
+  .hero{padding:76px 0 40px;position:relative;overflow:hidden}
+  .hero::before{
+    content:"";position:absolute;inset:-160px 0 auto 0;height:640px;pointer-events:none;
+    background:
+      radial-gradient(600px 320px at 22% 18%,rgba(10,132,255,.14),transparent 70%),
+      radial-gradient(520px 300px at 78% 8%,rgba(138,92,246,.13),transparent 70%),
+      radial-gradient(420px 260px at 60% 42%,rgba(18,165,148,.09),transparent 70%);
+  }
+  .hero-grid{position:relative;display:grid;grid-template-columns:1.02fr 1.1fr;gap:48px;align-items:center}
+  h1{
+    font-size:clamp(29px,3.1vw,42px);line-height:1.2;letter-spacing:-.024em;
+    font-weight:700;margin:22px 0 18px;
+  }
+  h1 em{font-style:normal;background:linear-gradient(100deg,#0a84ff,#8a5cf6 55%,#12a594);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{font-size:17.5px;color:var(--ink-2);max-width:34em;margin:0 0 28px}
+  .lede strong{font-weight:600;color:var(--ink)}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    font-size:15px;font-weight:600;padding:13px 22px;border-radius:999px;
+    transition:transform .18s ease,box-shadow .18s ease,background .18s;
+  }
+  .btn-primary{background:var(--blue);color:#fff;box-shadow:0 8px 24px rgba(10,132,255,.28)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(10,132,255,.34)}
+  .btn-ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+  .btn-ghost:hover{transform:translateY(-2px);background:#eeeef1}
+  .meta-line{margin-top:18px;font-size:13px;color:var(--muted)}
+
+  .shot-frame{
+    position:relative;border-radius:14px;overflow:hidden;
+    border:1px solid rgba(0,0,0,.08);
+    box-shadow:0 34px 80px -28px rgba(20,20,40,.42),0 2px 6px rgba(0,0,0,.06);
+    background:#fff;transform:perspective(1400px) rotateY(-5deg) rotateX(2deg);
+  }
+  .shot-frame img{width:100%}
+  .shot-frame::after{
+    content:"";position:absolute;inset:0;border-radius:14px;pointer-events:none;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);
+  }
+
+  .stats{
+    position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    margin:56px 0 0;
+  }
+  .stat{background:#fff;padding:22px 20px}
+  .stat b{display:block;font-size:26px;font-weight:700;letter-spacing:-.02em}
+  .stat span{font-size:13px;color:var(--muted)}
+
+  section{padding:84px 0}
+  .sec-head{max-width:640px;margin-bottom:40px}
+  h2{font-size:clamp(26px,3vw,38px);letter-spacing:-.03em;line-height:1.15;margin:14px 0 12px;font-weight:700}
+  .sec-head p{font-size:16px;color:var(--muted);margin:0}
+
+  /* gallery */
+  .gallery{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+  .card-shot{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    transition:transform .25s ease,box-shadow .25s ease;
+  }
+  .card-shot:hover{transform:translateY(-4px);box-shadow:0 20px 40px -22px rgba(20,20,40,.35)}
+  .card-shot img{width:100%;border-bottom:1px solid var(--line)}
+  .cap{padding:12px 14px;font-size:13px;color:var(--ink-2)}
+  .cap b{display:block;font-size:13.5px;color:var(--ink);margin-bottom:2px}
+  .g-wide{grid-column:span 3}
+  .g-third{grid-column:span 2}
+
+  /* category matrix */
+  .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .cat{
+    background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;
+    display:flex;flex-direction:column;gap:10px;transition:border-color .2s,transform .2s;
+  }
+  .cat:hover{border-color:#d4d4da;transform:translateY(-3px)}
+  .cat .ic{
+    width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    font-size:17px;
+  }
+  .cat h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .cat .n{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .cat .row{display:flex;align-items:center;gap:10px}
+  .cat p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
+
+  /* compare */
+  .compare{
+    border:1px solid var(--line);border-radius:18px;overflow-x:auto;overflow-y:hidden;background:#fff;
+  }
+  .compare table{width:100%;border-collapse:collapse;font-size:14.5px}
+  .compare th,.compare td{padding:15px 20px;text-align:left;vertical-align:top}
+  .compare thead th{background:var(--panel);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .compare tbody tr+tr td{border-top:1px solid var(--line)}
+  .compare td:first-child{color:var(--muted);width:42%}
+  .compare td:last-child{font-weight:500}
+  .compare code,.scope-col code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;
+    background:var(--panel);padding:2px 6px;border-radius:6px;color:var(--ink-2);
+  }
+
+  /* benchmark */
+  .bench{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .b-card{background:var(--panel);border-radius:16px;padding:22px}
+  .b-card b{display:block;font-size:30px;letter-spacing:-.03em;line-height:1.1}
+  .b-card b small{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:3px}
+  .b-card span{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+  .bench-note{font-size:12.5px;color:var(--muted);margin-top:14px}
+
+  /* boundary */
+  .scope{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .scope-col{border:1px solid var(--line);border-radius:18px;padding:24px}
+  .scope-col h3{margin:0 0 14px;font-size:15px}
+  .scope-col ul{margin:0;padding-left:18px;color:var(--ink-2);font-size:14px}
+  .scope-col li+li{margin-top:8px}
+  .scope-col.no{background:#fcfcfd}
+  .scope-col.no li{color:var(--muted)}
+
+  /* download */
+  .dl{
+    background:
+      radial-gradient(700px 300px at 15% 0%,rgba(10,132,255,.16),transparent 65%),
+      radial-gradient(600px 320px at 85% 100%,rgba(138,92,246,.14),transparent 65%),
+      var(--panel);
+    border:1px solid var(--line);border-radius:26px;padding:56px 48px;text-align:center;
+  }
+  .dl h2{margin-top:16px}
+  .dl p{color:var(--ink-2);font-size:16px;max-width:44em;margin:0 auto 26px}
+  .dl .cta-row{justify-content:center}
+  .dl .fine{font-size:12.5px;color:var(--muted);margin-top:22px;line-height:1.7}
+
+  footer{border-top:1px solid var(--line);padding:34px 0 46px;font-size:13px;color:var(--muted)}
+  .foot{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  .foot a:hover{color:var(--ink)}
+
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:36px}
+    .shot-frame{transform:none}
+    .stats{grid-template-columns:repeat(2,1fr);margin-top:40px}
+    .cats{grid-template-columns:repeat(2,1fr)}
+    .bench{grid-template-columns:repeat(2,1fr)}
+    .gallery{grid-template-columns:repeat(2,1fr)}
+    .g-wide,.g-third{grid-column:span 1}
+    .scope{grid-template-columns:1fr}
+    section{padding:60px 0}
+    .dl{padding:40px 24px}
+    .navlinks{display:none}
+    .navcta{margin-left:auto}
+  }
+  @media (max-width:560px){
+    h1{font-size:27px}
+    .lede{font-size:15.5px}
+    .compare table{min-width:520px}
+    .cats,.bench{grid-template-columns:1fr}
+    .compare table{font-size:13px}
+    .compare th,.compare td{padding:12px 14px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#top">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#0a84ff"/><path d="M17 23h30v17H17z" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 40v4h16v-4" fill="none" stroke="#fff" stroke-width="4"/></svg>
+        UBox
+      </a>
+      <div class="navlinks">
+        <a href="#tools">工具</a>
+        <a href="#compare">对照</a>
+        <a href="#bench">实测</a>
+        <a href="#scope">边界</a>
+      </div>
+      <a class="navcta" href="#download">下载</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <span class="eyebrow"><span class="dot"></span>macOS 原生 · 34 个工具</span>
+          <h1>Windows 那套硬件工具箱<br><em>在 Mac 上重做一遍</em></h1>
+          <p class="lede">
+            AIDA64、CPU-Z、FurMark、CrystalDiskMark 在 macOS 上要么没有、要么不可用。
+            UBox 用 <strong>12 个分类、34 个原生检测工具</strong>把这些事重新实现：
+            一份目录、一个入口、中文说明，全部走 macOS 系统接口，不依赖任何第三方二进制。
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#download">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              下载 0.1 版
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/ameng1024/UBox" target="_blank" rel="noopener">GitHub</a>
+          </div>
+          <p class="meta-line">Apple Silicon 原生 · 免 root · 无需安装驱动 · 免费使用</p>
+        </div>
+
+        <div class="shot-frame">
+          <img src="site/shots/home.png" width="1400" height="961" alt="UBox 主界面：左侧 12 个分类，右侧工具卡片，底部状态栏">
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b>34</b><span>检测工具</span></div>
+        <div class="stat"><b>12</b><span>硬件分类</span></div>
+        <div class="stat"><b>0</b><span>第三方二进制依赖</span></div>
+        <div class="stat"><b>1</b><span>个入口，双击即用</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tools">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow"><span class="dot"></span>工具箱</span>
+        <h2>从整机规格到单个按键，一箱装完</h2>
+        <p>单击看说明，双击进工具窗口。左侧是分类，右侧是卡片 —— 和 Windows 上那套「绿色工具箱」的习惯一致，只是箱里换成了原生页面。</p>
+      </div>
+
+      <div class="cats">
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(10,132,255,.12);color:var(--blue)">▤</span><h3>硬件信息</h3><span class="n">5</span></div>
+          <p>整机概览、系统信息、传感器监控、硬件报告、天梯图</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(138,92,246,.12);color:var(--purple)">◈</span><h3>CPU</h3><span class="n">5</span></div>
+          <p>型号与核心、频率负载、单核 / 多核基准、历史最佳</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(18,165,148,.12);color:var(--teal)">▣</span><h3>内存</h3><span class="n">2</span></div>
+          <p>容量与频率、实时占用与压力</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(232,99,168,.12);color:var(--pink)">◧</span><h3>显卡</h3><span class="n">3</span></div>
+          <p>Metal 设备详情、compute 基准、满载烤机</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(245,158,66,.14);color:var(--orange)">◎</span><h3>磁盘</h3><span class="n">3</span></div>
+          <p>卷信息、顺序 / 4K 随机测速、自动清理临时文件</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(10,132,255,.12);color:var(--blue)">▢</span><h3>屏幕</h3><span class="n">5</span></div>
+          <p>坏点、漏光、灰阶、色彩、刷新率</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(48,164,108,.13);color:var(--green)">⌨</span><h3>外设</h3><span class="n">3</span></div>
+          <p>键盘键位高亮、鼠标轨迹画板、外接设备</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(245,158,66,.14);color:var(--orange)">▮</span><h3>电池</h3><span class="n">2</span></div>
+          <p>健康度与循环次数、温度与充电状态</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(10,132,255,.12);color:var(--blue)">⇄</span><h3>网络</h3><span class="n">2</span></div>
+          <p>接口与 IP 一览、连通性与延迟</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(232,99,168,.12);color:var(--pink)">▲</span><h3>烤机</h3><span class="n">3</span></div>
+          <p>CPU / GPU 满载压力、温度曲线</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(138,92,246,.12);color:var(--purple)">⚙</span><h3>系统</h3><span class="n">3</span></div>
+          <p>进程排行、启动项管理、系统清理</p>
+        </div>
+        <div class="cat">
+          <div class="row"><span class="ic" style="background:rgba(110,110,118,.12);color:var(--muted)">▦</span><h3>其他</h3><span class="n">2</span></div>
+          <p>外部工具目录扫描、运行环境检查</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="gallery">
+        <div class="card-shot g-wide">
+          <img src="site/shots/overview.png" alt="硬件概览页：整机配置一屏看全">
+          <div class="cap"><b>硬件概览</b>芯片、内存、存储、系统版本一屏看全</div>
+        </div>
+        <div class="card-shot g-wide">
+          <img src="site/shots/sensors.png" alt="传感器监控页：CPU、SSD、电池温度">
+          <div class="cap"><b>传感器监控</b>直读 Apple Silicon 传感器：CPU、NAND、电池，免 root</div>
+        </div>
+        <div class="card-shot g-third">
+          <img src="site/shots/cpu.png" alt="CPU 跑分页">
+          <div class="cap"><b>CPU 基准</b>自研质数基准，单核 / 多核带历史最佳</div>
+        </div>
+        <div class="card-shot g-third">
+          <img src="site/shots/disk.png" alt="磁盘测速页">
+          <div class="cap"><b>磁盘测速</b>顺序与 4K 随机读写，测完自动清理</div>
+        </div>
+        <div class="card-shot g-third">
+          <img src="site/shots/gpu.png" alt="GPU 详情页">
+          <div class="cap"><b>显卡详情</b>Metal 设备信息与 compute 基准</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare" style="background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow"><span class="dot"></span>能力对照</span>
+        <h2>你熟悉的那几个工具，UBox 用什么顶</h2>
+        <p>不是套壳，也不是把 exe 塞进 Mac 里跑。每一格背后都是系统接口的一次重新实现。</p>
+      </div>
+      <div class="compare">
+        <table>
+          <thead>
+            <tr><th>Windows 上的常见工具</th><th>UBox 的做法</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>AIDA64 硬件摘要</td><td><code>sysctl</code> + IOKit + <code>system_profiler -json</code></td></tr>
+            <tr><td>HWiNFO 温度监控</td><td>IOHID 直读 PMU / NAND / 电池传感器，免 root</td></tr>
+            <tr><td>CPU-Z / wPrime</td><td>自研质数基准，单核 / 多核分离计时，记录历史最佳</td></tr>
+            <tr><td>GPU-Z / FurMark</td><td>Metal 设备详情 + compute 基准 + 满载烤机</td></tr>
+            <tr><td>CrystalDiskMark</td><td>临时文件顺序 / 4K 随机读写测速，结束自动清理</td></tr>
+            <tr><td>坏点 / 漏光 / 灰阶 / 色彩测试</td><td>全屏纯色与灰阶色块，隐藏标题栏铺满</td></tr>
+            <tr><td>键盘 / 鼠标测试</td><td>NSEvent 监听 + ANSI 键位高亮 + 轨迹画板</td></tr>
+            <tr><td>任务管理器 / 启动项管理</td><td><code>ps</code> 进程排行 + <code>launchctl</code> / LaunchAgents</td></tr>
+            <tr><td>在 tools 目录放 exe</td><td>外部 Tools 目录放 <code>.app</code>，自动扫描并可一键启动</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="bench">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow"><span class="dot"></span>实测</span>
+        <h2>先看数字，再决定要不要装</h2>
+        <p>样机：MacBook Air M4 / 16GB / macOS 27.2.1。所有数值由 UBox 自身测得。</p>
+      </div>
+      <div class="bench">
+        <div class="b-card"><b>0.56<small>s</small></b><span>CPU 单核基准</span></div>
+        <div class="b-card"><b>0.19<small>s</small></b><span>CPU 多核基准</span></div>
+        <div class="b-card"><b>4829<small>MB/s</small></b><span>磁盘 256MB 顺序读</span></div>
+        <div class="b-card"><b>1664<small>MB/s</small></b><span>磁盘 256MB 顺序写</span></div>
+      </div>
+      <p class="bench-note">测速使用临时文件，结束后自动清理；烤机与温度监控均在免 root 前提下完成。</p>
+    </div>
+  </section>
+
+  <section id="scope" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow"><span class="dot"></span>边界</span>
+        <h2>做不到的，写在页面上</h2>
+        <p>有些数据在 macOS 上需要 root 或私有接口才能拿到，UBox 选择不做，而不是给你一个假的数字。</p>
+      </div>
+      <div class="scope">
+        <div class="scope-col">
+          <h3>UBox 会做的</h3>
+          <ul>
+            <li>整机配置、传感器温度、电池健康、磁盘与 GPU 详情</li>
+            <li>CPU / GPU 压力测试与基准跑分，带历史最佳</li>
+            <li>屏幕坏点、漏光、灰阶、色彩全屏检测</li>
+            <li>键盘键位与鼠标轨迹检测</li>
+            <li>进程排行、启动项管理、外部工具目录</li>
+          </ul>
+        </div>
+        <div class="scope-col no">
+          <h3>明确不做</h3>
+          <ul>
+            <li>功耗与全核频率（需 <code>powermetrics</code> root 权限）</li>
+            <li>风扇转速（需 SMC 私有接口）</li>
+            <li>内置 SSD 的 SMART 明细</li>
+            <li>BIOS / SPD 颗粒 / XMP / DDU / DirectX 修复等 Windows 专有能力</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <div class="dl">
+        <span class="eyebrow"><span class="dot"></span>UBox 0.1</span>
+        <h2>一个 App，34 个工具</h2>
+        <p>解压即用，不需要装驱动、不需要开终端。第一次打开若被 Gatekeeper 拦下，右键「打开」即可。</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/ameng1024/UBox/releases" target="_blank" rel="noopener">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            下载 UBox 0.1
+          </a>
+          <a class="btn btn-ghost" href="https://gitee.com/ameng404/Ubox" target="_blank" rel="noopener">Gitee 镜像</a>
+        </div>
+        <p class="fine">
+          已用公司 Developer ID 签名（Hangzhou Aurora New Vision Technology Co., Ltd.）；公证资格待 Apple 开通。<br>
+          要求 macOS 27.0 及以上 · Apple Silicon 原生。
+        </p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>© 2026 杭州极光新视科技有限责任公司 · UBox 0.1</div>
+    <div style="display:flex;gap:20px">
+      <a href="https://github.com/ameng1024/UBox" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://gitee.com/ameng404/Ubox" target="_blank" rel="noopener">Gitee</a>
+      <a href="#top">回到顶部</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
